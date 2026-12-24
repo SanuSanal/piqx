@@ -2,8 +2,14 @@
   "football": "https://vipbox.ga/football-schedule",
   "cricket": "https://cricwatch.io/all-matches-streams",
   "cleanup": {
-    "football": { "hide": "nav", "keepOnly": "details[vt-data-events-row]" },
-    "cricket": { "hide": "header", "keepOnly": "details[data-target-id]" }
+    "football": {
+      "hide": "nav, [style*=\"2147483647\"]",
+      "keepOnly": "details[vt-data-events-row], .stream-links-menu, .stream-player, .event-countdown"
+    },
+    "cricket": {
+      "hide": "header, [style*=\"2147483647\"]",
+      "keepOnly": "details[data-target-id], button[data-openuri][data-open=\"_self\"], .js-vi-stream-video"
+    }
   },
   "block": {
     "redirectsToOtherSites": true,

@@ -112,7 +112,9 @@ The app fetches it on every launch, so changing a link only needs a push to `mai
 ```
 
 - `hide`: elements to hide on every page of the stream site.
-- `keepOnly`: on pages that have any of these elements, such as a match list, everything else is hidden. Pages without them, such as the ones with the player, are left whole.
+- `keepOnly`: on pages that have any of these elements, everything else is hidden. Pages without them are left whole.
+
+The live file uses `keepOnly` for the match list, the player, the stream options and the countdown. Its `hide` also has `[style*=\"2147483647\"]`, which matches the invisible layers that catch taps for ads.
 
 Both are CSS selectors, so commas can list several: `"nav, footer"`. Leave out either one, or a whole sport, to hide nothing. Keep `football` and `cricket` at the top level as plain links: versions up to 1.0.9 can't read anything else there.
 
