@@ -17,6 +17,8 @@ No sign-up. No paywall.
 
 **[⬇ Download for Android](https://github.com/SanuSanal/piqx/releases/latest)** · **[Visit the site](https://sanusanal.github.io/piqx/)**
 
+[For users](#up-and-running-in-a-minute) · [For developers](#behind-the-scenes) · [License](#license)
+
 <img src="docs/assets/screen-home.jpg" alt="PiqX home screen with live football scores and upcoming fixtures" width="270">
 
 </div>
@@ -48,13 +50,35 @@ No sign-up. No paywall.
 
 ## Up and running in a minute
 
-1. **Download the APK** from the [latest release](https://github.com/SanuSanal/piqx/releases/latest). Most phones need the `arm64-v8a` file.
+You need a phone with Android 7.0 or newer.
+
+1. **Download the APK** from the [latest release](https://github.com/SanuSanal/piqx/releases/latest):
+
+   | File ends in | For |
+   |---|---|
+   | `arm64-v8a.apk` | Most phones. Start here if you're not sure. |
+   | `armeabi-v7a.apk` | Older 32-bit phones |
+   | `x86_64.apk` | Emulators |
+
 2. **Allow the install** if Android asks about unknown apps.
 3. **Pick a sport**: open PiqX, tap **Football** or **Cricket**, and be watching before the next goal or wicket.
+
+### Good to know
+
+- **Updates:** PiqX checks for a new version when it opens and asks before installing. You can turn the check off, or check yourself, in **App updates** at the top of the home screen. Android asks you to allow installs from PiqX the first time.
+- **Filter by competition:** tap a competition above the match list to see only its matches. Tap it again to see everything.
+- **The stream isn't playing:** tap **Reload** at the top of the stream screen. Streams are third-party web pages, so they can change or go down.
+- **No scores:** check your connection and tap **Retry**. Scores need ESPN's feed to be reachable.
+- **Reminders:** **Set Reminder** only marks the card for now. It doesn't send a notification.
+- **Your data:** there's no account. Your theme and update choices, and the latest stream links, are kept on your phone. Stream and ESPN pages are ordinary websites with their own cookies and privacy policies.
+
+Found a bug? [Open an issue](https://github.com/SanuSanal/piqx/issues) with your phone model, Android version and PiqX version.
 
 ---
 
 # Behind the scenes
+
+PiqX is a Flutter app with a small Kotlin layer for picture-in-picture, installing updates and the launch screen theme. It has no backend: scores come from ESPN, stream links from GitHub Pages and updates from GitHub releases.
 
 ## Scores
 
@@ -94,11 +118,66 @@ Leave out `block`, or any part of it, to block nothing.
 
 ## Development
 
+You need:
+
+- [Flutter](https://docs.flutter.dev/get-started/install) 3.47.5 (stable), the version releases are built with. It includes Dart 3.13.4, the oldest the project accepts.
+- JDK 17 and the Android SDK
+- An Android phone or emulator. Android is the only platform set up.
+
 ```bash
+git clone https://github.com/SanuSanal/piqx.git
+cd piqx
 flutter pub get
-flutter test
 flutter run
 ```
+
+No API keys or config files are needed. A local build has the version in `pubspec.yaml`, so it may offer to update to the latest release. Choose **Later**: Android won't install a release over a build signed with your debug key.
+
+To try stream links without touching the live file, host your own copy of `streams.json` and point the build at it:
+
+```bash
+flutter run --dart-define=STREAMS_URL=https://example.com/streams.json
+```
+
+Before you push:
+
+```bash
+flutter analyze
+flutter test
+```
+
+The tests use fake feeds, so they run offline. The release workflow runs them too, but nothing runs on ordinary pushes or pull requests.
+
+To preview the landing page at `http://localhost:8765`:
+
+```bash
+python -m http.server 8765 --directory docs
+```
+
+### Project layout
+
+| Path | What's there |
+|---|---|
+| `lib/main.dart` | Entry point: loads the theme and wires up scores, streams and updates |
+| `lib/data/` | Match models, ESPN feeds, refresh timing, stream links and block rules |
+| `lib/screens/` | Splash, home, match details and stream screens |
+| `lib/widgets/` | Match cards, toasts, web video, picture-in-picture and the scripts added to web pages |
+| `lib/theme/` | Colours, type and the saved light or dark choice |
+| `lib/update/` | Finding, downloading and installing new releases |
+| `android/app/src/main/kotlin/` | The Kotlin side of the app |
+| `test/` | Unit and widget tests |
+| `docs/` | Landing page and `streams.json`, served by GitHub Pages |
+| `branding/` | Logo files and guidelines |
+
+### Common changes
+
+- **Follow another football competition:** add its ESPN slug and name to `footballCompetitions` in [`scores_repository.dart`](lib/data/scores_repository.dart). The order sets which live matches come first.
+- **Follow another cricket league or team:** add it to `majorCricketLeagues` or `topCricketNations` in the same file, spelled as ESPN spells it.
+- **Run your own fork:** change the site, repository and `streams.json` addresses in [`matches.dart`](lib/data/matches.dart), the application ID in [`build.gradle.kts`](android/app/build.gradle.kts), and sign with your own key. Otherwise your app will use PiqX's stream links and updates.
+
+### Contributing
+
+Pull requests are welcome. Keep each one to a single change, add or update tests when behaviour changes, and make sure the analyzer and tests pass. Contributions are released under the project's [license](#license).
 
 ## Releases and in-app updates
 
