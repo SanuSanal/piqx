@@ -7,12 +7,14 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../data/block_rules.dart';
 import '../data/matches.dart';
+import '../data/page_cleanup.dart';
 import '../theme/app_theme.dart';
 import '../widgets/live_badge.dart';
 import '../widgets/picture_in_picture.dart';
 import '../widgets/toast.dart';
 import '../widgets/web_api_filter.dart';
 import '../widgets/web_api_hook.dart';
+import '../widgets/web_cleanup.dart';
 import '../widgets/web_video.dart';
 
 /// Page script: on a channel page (an address with an `@handle`, e.g. `/@LaLiga/videos`), hides
@@ -67,6 +69,7 @@ class StreamScreen extends StatefulWidget {
     this.match,
     this.url,
     this.blockRules = BlockRules.none,
+    this.cleanup = PageCleanup.none,
     this.onApiCall,
   });
 
@@ -78,6 +81,9 @@ class StreamScreen extends StatefulWidget {
 
   /// Redirects and API calls the page may not make; a toast says when one is blocked.
   final BlockRules blockRules;
+
+  /// Parts of the page to hide.
+  final PageCleanup cleanup;
 
   /// Receives the API calls the page makes; null leaves the page unwatched.
   final WebApiCallback? onApiCall;
@@ -94,6 +100,7 @@ class _StreamScreenState extends State<StreamScreen> {
 
   late final String? _apiFilterJs =
       widget.blockRules.apiCalls.isEmpty ? null : apiFilterJs(widget.blockRules.apiCalls);
+  late final String? _cleanupJs = widget.cleanup.isEmpty ? null : pageCleanupJs(widget.cleanup);
 
   @override
   void initState() {
@@ -192,7 +199,13 @@ class _StreamScreenState extends State<StreamScreen> {
   /// go out; each script installs once per page and then keeps itself up to date. The video
   /// script is here too for WebViews that can't run it in every frame.
   void _injectPageScripts() {
-    final scripts = [_hideChannelNameJs, ?_apiFilterJs, videoPlaybackJs, if (widget.onApiCall != null) apiCallHookJs];
+    final scripts = [
+      _hideChannelNameJs,
+      ?_apiFilterJs,
+      ?_cleanupJs,
+      videoPlaybackJs,
+      if (widget.onApiCall != null) apiCallHookJs,
+    ];
     for (final js in scripts) {
       _controller?.runJavaScript(js).catchError((_) {});
     }

@@ -31,6 +31,7 @@ No sign-up. No paywall.
 | 🪟 **Picture-in-picture** | Leave the app mid-match and the video follows you in a floating window (Android 8+). |
 | ⚡ **Scores at a glance** | Scores, goalscorers and overs on the match cards, refreshed every 30 seconds during live play. Tap a card for the full match page on ESPN. |
 | 📅 **Today's slate** | Live matches first, then what's coming up, then the results. |
+| 🔔 **Match reminders** | Tap **Set Reminder** and get a notification ten minutes before the start, even with the app closed. |
 | ↗ **Share the match** | Send friends the stream link, or the app if they don't have it yet. |
 | 🌗 **Dark or light** | Dark by default, with a light theme one tap away. |
 | 🔄 **In-app updates** | PiqX spots new releases and downloads the right APK for your phone. |
@@ -69,8 +70,8 @@ You need a phone with Android 7.0 or newer.
 - **Filter by competition:** tap a competition above the match list to see only its matches. Tap it again to see everything.
 - **The stream isn't playing:** tap **Reload** at the top of the stream screen. Streams are third-party web pages, so they can change or go down.
 - **No scores:** check your connection and tap **Retry**. Scores need ESPN's feed to be reachable.
-- **Reminders:** **Set Reminder** only marks the card for now. It doesn't send a notification.
-- **Your data:** there's no account. Your theme and update choices, and the latest stream links, are kept on your phone. Stream and ESPN pages are ordinary websites with their own cookies and privacy policies.
+- **Reminders:** allow notifications when PiqX asks. If you said no, turn them on for PiqX in Android settings. Tap **Reminder Set** to remove one. If a kick-off moves, the reminder moves with it the next time PiqX refreshes the scores.
+- **Your data:** there's no account. Your theme and update choices, your reminders and the latest stream links are kept on your phone. Stream and ESPN pages are ordinary websites with their own cookies and privacy policies.
 
 Found a bug? [Open an issue](https://github.com/SanuSanal/piqx/issues) with your phone model, Android version and PiqX version.
 
@@ -78,7 +79,7 @@ Found a bug? [Open an issue](https://github.com/SanuSanal/piqx/issues) with your
 
 # Behind the scenes
 
-PiqX is a Flutter app with a small Kotlin layer for picture-in-picture, installing updates and the launch screen theme. It has no backend: scores come from ESPN, stream links from GitHub Pages and updates from GitHub releases.
+PiqX is a Flutter app with a small Kotlin layer for picture-in-picture, match reminders, installing updates and the launch screen theme. It has no backend: scores come from ESPN, stream links from GitHub Pages and updates from GitHub releases.
 
 ## Scores
 
@@ -96,6 +97,26 @@ The stream page for each sport lives in [`docs/streams.json`](docs/streams.json)
 ```
 
 The app fetches it on every launch, so changing a link only needs a push to `main`, not a new release. Pages takes a minute or so to deploy. Use `null` while a sport has no stream; the stream screen then shows its placeholder. The app keeps the last links it fetched, so they still work when Pages can't be reached.
+
+### Page cleanup
+
+`cleanup` hides parts of the stream pages, set separately for each sport:
+
+```json
+{
+  "cleanup": {
+    "football": { "hide": "nav", "keepOnly": "details[vt-data-events-row]" },
+    "cricket": { "hide": "header", "keepOnly": "details[data-target-id]" }
+  }
+}
+```
+
+- `hide`: elements to hide on every page of the stream site.
+- `keepOnly`: on pages that have any of these elements, such as a match list, everything else is hidden. Pages without them, such as the ones with the player, are left whole.
+
+Both are CSS selectors, so commas can list several: `"nav, footer"`. Leave out either one, or a whole sport, to hide nothing. Keep `football` and `cricket` at the top level as plain links: versions up to 1.0.9 can't read anything else there.
+
+### Blocking
 
 The same file says what the stream screen blocks. A toast tells the viewer each time something is:
 
@@ -159,7 +180,7 @@ python -m http.server 8765 --directory docs
 | Path | What's there |
 |---|---|
 | `lib/main.dart` | Entry point: loads the theme and wires up scores, streams and updates |
-| `lib/data/` | Match models, ESPN feeds, refresh timing, stream links and block rules |
+| `lib/data/` | Match models, ESPN feeds, refresh timing, reminders, stream links, page cleanup and block rules |
 | `lib/screens/` | Splash, home, match details and stream screens |
 | `lib/widgets/` | Match cards, toasts, web video, picture-in-picture and the scripts added to web pages |
 | `lib/theme/` | Colours, type and the saved light or dark choice |

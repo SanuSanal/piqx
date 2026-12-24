@@ -6,7 +6,14 @@ import 'live_badge.dart';
 
 /// Picks the card layout for [match] the way the Stitch home screen does.
 class MatchCard extends StatelessWidget {
-  const MatchCard({super.key, required this.match, required this.onOpen, required this.onWatch});
+  const MatchCard({
+    super.key,
+    required this.match,
+    required this.onOpen,
+    required this.onWatch,
+    required this.reminderSet,
+    required this.onReminder,
+  });
 
   final Match match;
 
@@ -16,10 +23,17 @@ class MatchCard extends StatelessWidget {
   /// The Watch Live button on compact football cards: always the stream.
   final VoidCallback onWatch;
 
+  /// Whether the user asked to be reminded of this match.
+  final bool reminderSet;
+
+  /// The Set Reminder button on upcoming matches.
+  final VoidCallback onReminder;
+
   @override
   Widget build(BuildContext context) {
-    if (match.sport == Sport.cricket) return _CricketCard(match: match, onOpen: onOpen);
-    return _CompactMatchCard(match: match, onOpen: onOpen, onWatch: onWatch);
+    final reminder = _ReminderButton(isSet: reminderSet, onPressed: onReminder);
+    if (match.sport == Sport.cricket) return _CricketCard(match: match, onOpen: onOpen, reminder: reminder);
+    return _CompactMatchCard(match: match, onOpen: onOpen, onWatch: onWatch, reminder: reminder);
   }
 }
 
@@ -304,9 +318,10 @@ List<String> espnLogoUrls(String logo, {required bool dark, required int px}) {
 /// Cricket card: one row per side with its innings on the right and a bat by the side batting.
 /// The whole card opens the match; there's no watch button.
 class _CricketCard extends StatelessWidget {
-  const _CricketCard({required this.match, required this.onOpen});
+  const _CricketCard({required this.match, required this.onOpen, required this.reminder});
 
   final Match match;
+  final Widget reminder;
   final VoidCallback onOpen;
 
   @override
@@ -391,7 +406,7 @@ class _CricketCard extends StatelessWidget {
               ),
               if (match.status == MatchStatus.upcoming) ...[
                 const SizedBox(width: 8),
-                const _ReminderButton(),
+                reminder,
               ],
             ],
           ),
@@ -414,9 +429,15 @@ class _CricketCard extends StatelessWidget {
 }
 
 class _CompactMatchCard extends StatelessWidget {
-  const _CompactMatchCard({required this.match, required this.onOpen, required this.onWatch});
+  const _CompactMatchCard({
+    required this.match,
+    required this.onOpen,
+    required this.onWatch,
+    required this.reminder,
+  });
 
   final Match match;
+  final Widget reminder;
   final VoidCallback onOpen;
   final VoidCallback onWatch;
 
@@ -495,7 +516,7 @@ class _CompactMatchCard extends StatelessWidget {
                 ),
                 if (!match.isFinished) ...[
                   const SizedBox(width: 8),
-                  match.isLive ? _SecondaryButton.watch(onPressed: onWatch) : const _ReminderButton(),
+                  match.isLive ? _SecondaryButton.watch(onPressed: onWatch) : reminder,
                 ],
               ],
             ),
@@ -551,23 +572,19 @@ class _SecondaryButton extends StatelessWidget {
   }
 }
 
-class _ReminderButton extends StatefulWidget {
-  const _ReminderButton();
+class _ReminderButton extends StatelessWidget {
+  const _ReminderButton({required this.isSet, required this.onPressed});
 
-  @override
-  State<_ReminderButton> createState() => _ReminderButtonState();
-}
-
-class _ReminderButtonState extends State<_ReminderButton> {
-  bool _set = false;
+  final bool isSet;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     return _SecondaryButton(
-      icon: _set ? Icons.check_circle : Icons.notifications_active_outlined,
-      label: _set ? 'Reminder Set' : 'Set Reminder',
-      active: _set,
-      onPressed: () => setState(() => _set = !_set),
+      icon: isSet ? Icons.check_circle : Icons.notifications_active_outlined,
+      label: isSet ? 'Reminder Set' : 'Set Reminder',
+      active: isSet,
+      onPressed: onPressed,
     );
   }
 }

@@ -23,6 +23,7 @@ void main() {
         requested = req.url;
         return http.Response(
           '{"football": "https://example.com/f", "cricket": "https://example.com/c",'
+          ' "cleanup": {"football": {"hide": "nav"}},'
           ' "block": {"redirectsToOtherSites": true, "apiCalls": [{"host": "example.com"}]}}',
           200,
         );
@@ -39,6 +40,8 @@ void main() {
     await offline.load();
     expect(offline[Sport.football], 'https://example.com/f');
     expect(offline.blockRules.redirectsToOtherSites, isTrue);
+    expect(offline.cleanup(Sport.football).hide, 'nav');
+    expect(offline.cleanup(Sport.cricket).isEmpty, isTrue);
   });
 
   test('a broken file keeps the saved links', () async {

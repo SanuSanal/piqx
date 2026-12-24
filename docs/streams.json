@@ -1,6 +1,10 @@
 {
   "football": "https://vipbox.ga/football-schedule",
-  "cricket": "https://cricwatch.io/",
+  "cricket": "https://cricwatch.io/all-matches-streams",
+  "cleanup": {
+    "football": { "hide": "nav", "keepOnly": "details[vt-data-events-row]" },
+    "cricket": { "hide": "header", "keepOnly": "details[data-target-id]" }
+  },
   "block": {
     "redirectsToOtherSites": true,
     "apiCalls": [{ "host": "ay267.com", "query": { "wpo": "1" } }]

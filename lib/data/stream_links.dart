@@ -5,13 +5,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'block_rules.dart';
 import 'matches.dart';
+import 'page_cleanup.dart';
 
 /// Stream page per sport, read from `streams.json` on the PiqX GitHub Pages site so the links
 /// can change without an app release. Edit `docs/streams.json` and push to update them.
 ///
 /// The last links fetched are kept on the device, so the stream screen still has them when
 /// Pages can't be reached. A sport without a link shows the "WebView Viewport" placeholder.
-/// The same file says what the stream screen blocks; see [BlockRules].
+/// The same file says what the stream screen blocks and clears off the page; see [BlockRules]
+/// and [PageCleanup].
 class StreamLinks {
   StreamLinks({http.Client? client, this.url = streamsJsonUrl}) : _client = client ?? http.Client();
 
@@ -22,15 +24,20 @@ class StreamLinks {
 
   Map<Sport, String> _links = const {};
   BlockRules _blockRules = BlockRules.none;
+  Map<Sport, PageCleanup> _cleanup = const {};
 
   String? operator [](Sport sport) => _links[sport];
 
   BlockRules get blockRules => _blockRules;
 
+  PageCleanup cleanup(Sport sport) => _cleanup[sport] ?? PageCleanup.none;
+
   /// Throws, keeping what is in use, when [json] isn't a usable file.
   void _apply(String json) {
     final links = parseStreamLinks(json);
-    _blockRules = BlockRules.fromJson(jsonDecode(json));
+    final data = jsonDecode(json);
+    _blockRules = BlockRules.fromJson(data);
+    _cleanup = PageCleanup.allFromJson(data);
     _links = links;
   }
 

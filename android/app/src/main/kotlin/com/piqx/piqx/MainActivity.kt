@@ -1,5 +1,6 @@
 package com.piqx.piqx
 
+import android.Manifest
 import android.app.PictureInPictureParams
 import android.app.UiModeManager
 import android.content.Intent
@@ -18,6 +19,9 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     private var pipChannel: MethodChannel? = null
+
+    // Waiting for the answer to the notifications permission dialog.
+    private var permissionResult: MethodChannel.Result? = null
 
     // Set while the stream screen plays a video, so leaving the app shrinks it into a
     // picture-in-picture window.
@@ -78,6 +82,30 @@ class MainActivity : FlutterActivity() {
             WebViewCompat.addDocumentStartJavaScript(webView, script, setOf("*"))
             result.success(true)
         }
+        // Match reminders (see Reminders). Alarms are set again here because a force stop
+        // clears them.
+        Reminders.rescheduleAll(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "piqx/reminders").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "list" -> result.success(Reminders.all(this))
+                "requestPermission" -> requestNotifications(result)
+                "cancel" -> {
+                    Reminders.cancel(this, call.argument<String>("id")!!)
+                    result.success(null)
+                }
+                "set" -> {
+                    Reminders.set(
+                        this,
+                        id = call.argument<String>("id")!!,
+                        title = call.argument<String>("title")!!,
+                        league = call.argument<String>("league")!!,
+                        start = call.argument<Number>("start")!!.toLong(),
+                    )
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         // Told by the stream screen whether a video is playing and its size; on Android 12+
         // the window then opens by itself on Home, and older versions use onUserLeaveHint.
         pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "piqx/pip").apply {
@@ -96,6 +124,23 @@ class MainActivity : FlutterActivity() {
                 result.success(supportsPip)
             }
         }
+    }
+
+    /** Answers whether notifications can be shown, asking the user first when Android needs it. */
+    private fun requestNotifications(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || Reminders.hasPermission(this)) {
+            return result.success(Reminders.canNotify(this))
+        }
+        if (permissionResult != null) return result.success(false)
+        permissionResult = result
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATIONS_REQUEST)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != NOTIFICATIONS_REQUEST) return
+        permissionResult?.success(Reminders.canNotify(this))
+        permissionResult = null
     }
 
     private fun pipParams(): PictureInPictureParams =
@@ -127,5 +172,9 @@ class MainActivity : FlutterActivity() {
         if (!pipShown) return
         pipShown = false
         pipChannel?.invokeMethod("dismissed", null)
+    }
+
+    private companion object {
+        const val NOTIFICATIONS_REQUEST = 7001
     }
 }

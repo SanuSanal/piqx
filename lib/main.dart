@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'data/reminders.dart';
 import 'data/scores_controller.dart';
 import 'data/scores_repository.dart';
 import 'data/stream_links.dart';
@@ -55,7 +56,19 @@ class _PiqxAppState extends State<PiqxApp> {
     autoRefresh: widget.autoRefresh,
   )..refresh();
   late final _updates = widget.updates ?? UpdateService();
+  final _reminders = MatchReminders();
   late final _streams = widget.streams ?? (StreamLinks()..load());
+
+  @override
+  void initState() {
+    super.initState();
+    _scores.addListener(_syncReminders);
+  }
+
+  /// After each refresh, so reminders follow a changed kick-off.
+  void _syncReminders() {
+    if (!_scores.loading) _reminders.sync(_scores.matches);
+  }
 
   void _toggleTheme() {
     setState(() {
@@ -67,6 +80,7 @@ class _PiqxAppState extends State<PiqxApp> {
   @override
   void dispose() {
     _scores.dispose();
+    _reminders.dispose();
     super.dispose();
   }
 
@@ -84,6 +98,7 @@ class _PiqxAppState extends State<PiqxApp> {
           scores: _scores,
           updates: _updates,
           streams: _streams,
+          reminders: _reminders,
           checkUpdatesOnStart: widget.checkUpdatesOnStart,
         ),
       ),

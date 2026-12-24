@@ -1,0 +1,13 @@
+<!-- The small cut of the PiqX symbol (branding/kit/svg/piqx-symbol-small-white.svg), for the status bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M43.42 35.5A5 5 0 0 1 47.75 28L98.56 28A5 5 0 0 1 102.89 30.5L124.59 68.1A60 60 0 0 0 77.83 95.1ZM131.41 187.9L153.11 225.5A5 5 0 0 0 157.44 228L208.25 228A5 5 0 0 0 212.58 220.5L178.17 160.9A60 60 0 0 1 131.41 187.9ZM153.11 30.5A5 5 0 0 1 157.44 28L208.25 28A5 5 0 0 1 212.58 35.5L178.17 95.1A60 60 0 0 0 131.41 68.1ZM77.83 160.9L43.42 220.5A5 5 0 0 0 47.75 228L98.56 228A5 5 0 0 0 102.89 225.5L124.59 187.9A60 60 0 0 1 77.83 160.9Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M90 128A38 38 0 1 1 166 128A38 38 0 1 1 90 128Z" />
+</vector>

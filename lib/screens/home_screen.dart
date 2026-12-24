@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/matches.dart';
+import '../data/reminders.dart';
 import '../data/scores_controller.dart';
 import '../data/scores_repository.dart';
 import '../data/stream_links.dart';
@@ -24,6 +25,7 @@ class HomeScreen extends StatefulWidget {
     required this.scores,
     required this.updates,
     required this.streams,
+    required this.reminders,
     this.checkUpdatesOnStart = true,
   });
 
@@ -31,6 +33,7 @@ class HomeScreen extends StatefulWidget {
   final ScoresController scores;
   final UpdateService updates;
   final StreamLinks streams;
+  final MatchReminders reminders;
   final bool checkUpdatesOnStart;
 
   @override
@@ -117,15 +120,37 @@ class _HomeScreenState extends State<HomeScreen> {
           match: match,
           url: widget.streams[match.sport],
           blockRules: widget.streams.blockRules,
+          cleanup: widget.streams.cleanup(match.sport),
         ),
       ),
     );
   }
 
+  Future<void> _toggleReminder(Match match) async {
+    final messenger = ScaffoldMessenger.of(context);
+    switch (await widget.reminders.toggle(match)) {
+      case ReminderResult.set:
+        messenger.showToast("We'll remind you before the start", kind: ToastKind.success);
+      case ReminderResult.removed:
+        messenger.showToast('Reminder removed');
+      case ReminderResult.notificationsOff:
+        messenger.showToast('Allow notifications for PiqX in Android settings to get reminders', kind: ToastKind.error);
+      case ReminderResult.tooLate:
+        messenger.showToast('This match is about to start');
+      case ReminderResult.failed:
+        messenger.showToast("Couldn't set the reminder", kind: ToastKind.error);
+    }
+  }
+
   void _openSport(Sport sport) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => StreamScreen(sport: sport, url: widget.streams[sport], blockRules: widget.streams.blockRules),
+        builder: (_) => StreamScreen(
+          sport: sport,
+          url: widget.streams[sport],
+          blockRules: widget.streams.blockRules,
+          cleanup: widget.streams.cleanup(sport),
+        ),
       ),
     );
   }
@@ -149,7 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
           body: Stack(
             children: [
               ListenableBuilder(
-                listenable: widget.scores,
+                listenable: Listenable.merge([widget.scores, widget.reminders]),
                 builder: (context, _) {
                   final scores = widget.scores;
                   final all = scores.forSport(_sport);
@@ -188,7 +213,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               else
                                 for (final (i, m) in matches.indexed) ...[
                                   if (i > 0) const SizedBox(height: 12),
-                                  MatchCard(match: m, onOpen: () => _open(m), onWatch: () => _watch(m)),
+                                  MatchCard(
+                                    match: m,
+                                    onOpen: () => _open(m),
+                                    onWatch: () => _watch(m),
+                                    reminderSet: widget.reminders.isSet(m.id),
+                                    onReminder: () => _toggleReminder(m),
+                                  ),
                                 ],
                             ],
                           ),
